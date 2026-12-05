@@ -1,0 +1,58 @@
+/* Стили кита — для случая «проект ничего не задал».
+ *
+ * Лежит рядом готовым файлом `kit.css`: у бандла нет своей сборки, а ставить
+ * Tailwind в проект ради страницы кита — лишнее. Проект со своим макетом этот
+ * файл не грузит: классы его компонентов собирает его собственная сборка.
+ *
+ * Пересборка. Этот файл — исходник, но собирать его надо не отсюда: Tailwind
+ * v4 ищет и `tailwindcss`, и пути `@source` относительно самого CSS-файла, а
+ * `node_modules` лежит в проекте. Поэтому копию кладут в корень проекта (там,
+ * где `package.json` и `node_modules`) и запускают оттуда:
+ *
+ *   cd calorimetr                        # корень проекта с node_modules
+ *   cp ../bundles/calorimetr-kit/static/kit.css.src kit-css.src
+ *   bunx @tailwindcss/cli -i kit-css.src \
+ *       -o ../bundles/calorimetr-kit/static/kit.css --minify
+ *   rm kit-css.src
+ *
+ * Пути `@source` ниже рассчитаны ровно на это положение: `../bundles/…` из
+ * корня проекта.
+ */
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';
+
+@source '../bundles/calorimetr-kit/components';
+@source '../bundles/calorimetr-kit/pages';
+@source '../bundles/calorimetr-kit/layouts';
+
+/* До старта Alpine разметка со `x-cloak` не должна мигать: правило живёт
+ * здесь, а не в макете, потому что прятать надо до загрузки стилей проекта. */
+@layer base {
+	[x-cloak] {
+		display: none !important;
+	}
+}
+
+/* Служебные классы, которые в проекте объявлены его собственным CSS.
+ *
+ * `field-label`, `field-input` и `wordmark` — не утилиты Tailwind, а
+ * договорённость проекта: их пишут компоненты, а правила лежат в
+ * `client/app.css` рядом с `@apply`. В чистом проекте такого файла нет, и
+ * поля ввода в образцах выглядели бы голыми — поэтому кит повторяет правила
+ * один в один. Проект со своим оформлением этот CSS не грузит, его правила
+ * остаются главными.
+ */
+@layer components {
+	.field-label {
+		@apply mb-1 block text-xs font-medium text-gray-600;
+	}
+
+	.field-input {
+		@apply w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500;
+	}
+
+	.wordmark {
+		@apply font-bold uppercase leading-none tracking-widest text-gray-900;
+	}
+}

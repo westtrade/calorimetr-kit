@@ -1,0 +1,196 @@
+# calorimetr-kit — плейграунд UI
+
+> Самодостаточный бандл Bolt: движок кита, 37 компонентов, демо-каталог,
+> демо-токены, CSS и Alpine лежат в нём. Подключение — одна строка,
+> `/ui-kit` открывается в проекте без компонентов.
+
+## Подключение
+
+```php
+// config.php — минимум
+'bundles' => ['root://bundles/calorimetr-kit'],
+```
+
+```php
+// локально бандл рядом с проектом, на сервере — внутри (DEPLOY_EXTRA)
+is_dir(dirname(__DIR__) . '/bundles/calorimetr-kit')
+    ? '../bundles/calorimetr-kit'
+    : 'root://bundles/calorimetr-kit',
+```
+
+Проект со своим каталогом и макетом передаёт настройки:
+
+```php
+[
+    '../bundles/calorimetr-kit',
+    [
+        'catalog' => 'bundles/welby/data/ui-kit.php',
+        'tokens' => 'bundles/welby/data/tokens.php',
+        'layout' => 'welby://layouts/base',
+    ],
+],
+```
+
+Маршруты:<br>
+`<path>` → `pages/kit/index/page.php`<br>
+`<path>/<str:name>` → `pages/kit/show/page.php`<br>
+методы `GET`/`POST`, добавляются в `boot()`. В `config.php` их писать не надо;
+`path` не должен совпадать с маршрутом проекта.
+
+## Настройки (`BundleConfigInterface`)
+
+| ключ | по умолчанию | смысл |
+|---|---|---|
+| `path` | `ui-kit` | адрес без слэшей; пусто — маршруты не добавляются |
+| `catalog` | `''` | файл каталога от корня; пусто — демо-каталог бандла |
+| `tokens` | `''` | файл токенов; пусто — демо-токены бандла |
+| `layout` | `''` | макет страниц; пусто — `calorimetr-kit://layouts/base` |
+| `title` | `UI-кит` | заголовок, если каталог не задал свой |
+
+Настройки читаются в `boot()` через `Kit::configure()`: шаблоны до
+`Application` не дотягиваются, поэтому состояние статическое.
+
+## Каталог
+
+Файл возвращает `['title', 'lead', 'groups' => [['title', 'items' => [...]]]]`.
+У записи: `slug`, `title`, `note`, `component`, `samples[]`, `kind`, `hidden`.
+У образца: `title`, `note`, `params`, `xdata`, `code`.
+
+- `component` — адрес шаблона: `components::имя` (по всем бандлам),
+  `calorimetr-kit://components/имя` (в этом бандле), `welby://…` (в чужом).
+- `kind => 'page'` — содержимое рисует компонент, образцы не печатаются;
+  страница получает `$tokens`.
+- `code` — готовый исходник вместо собранного из `params`.
+- `xdata` — Alpine-состояние: пример оборачивается в `<div x-data="…">`.
+- `hidden => true` — запись не видна в индексе и меню, но открывается по
+  прямой ссылке (так спрятана карта магазинов).
+
+Каталог читается один раз на запрос (`Kit::catalog()` кеширует). Ошибки не
+молчат: нет файла — `RuntimeException` с именем настройки; вернул не массив —
+тоже.
+
+## Классы
+
+| класс | что |
+|---|---|
+| `Calorimetr\Kit` | настройки, `catalog()`, `tokens()`, `url()`, `layout()`, `title()`, `asset()` |
+| `Calorimetr\KitDate` | `today()`, `datePath()`, `parseDate()`, `humanDate()`, `addDays()`, `daysBetween()`, `weekStart()` |
+| `Calorimetr\KitMath` | `row()`, `totals()`, `day()`, `templateTotals()`, `dayTemplateTotals()`, `proteinTargets()`, `plural()`, `num()` |
+| `Calorimetr\KitData` | `bind()`, `bound()`, `get()`, `defaults()` — швы к данным проекта |
+
+`KitDate` и `KitMath` — копии чистых частей `Welby\Util` и `Welby\DayMath`.
+Классы проекта в ките не упоминаются: бандл открывается там, где продукта нет.
+
+## Хелперы (`support/kit.php`)
+
+Все под `function_exists()`: бандл может быть подключён дважды.
+
+**Исходники образцов**
+
+`calorimetr_kit_sample_code(array $sample, string $template): string` — исходник образца.
+`calorimetr_kit_code(string $template, array $params, int $indent = 0): string` — вызов
+`$this->fetch(...)`.
+`calorimetr_kit_literal(mixed $value, int $indent = 0): string` — PHP-литерал параметра.
+`calorimetr_kit_js(mixed $value): string` — значение для `x-data` (json + экранирование).
+
+**Оформление и числа**
+
+`calorimetr_kit_icon(string $name, string $class = 'h-4 w-4', string $stroke = '2', string $attrs = ''): string`
+— 37 иконок; неизвестное имя — крестик.
+`calorimetr_kit_num(float|int|string $value, int $decimals = 0, bool $trim = false): string`
+— разряды через неразрывный пробел.
+`calorimetr_kit_product_json(array $product): string` — продукт для Alpine (camelCase).
+`calorimetr_kit_catalog_json(array $catalog): string` — справочник для Alpine.
+
+**Календарь**
+
+`calorimetr_kit_month_grid(string $month): list<array{date,day,current,today,url}>` — 42 клетки.
+`calorimetr_kit_month_title(string $month): string` — «Ноябрь 2026 г.».
+`calorimetr_kit_month_shift(string $month, int $shift): string`
+`calorimetr_kit_month_keep_day(string $date, string $month): string`
+`calorimetr_kit_month_filled(string $month): array<string,true>`
+`calorimetr_kit_weekdays(): list<string>` — Пн…Вс.
+`calorimetr_kit_date_label(string $iso): string` — «5 ноября 2026».
+`calorimetr_kit_period_range(int $days): array{start,end}`
+`calorimetr_kit_day_url(string $iso): string` — через шов `day.url`.
+
+## Данные проекта (`KitData`)
+
+Компоненты не зовут `Welby\*`. Данные приходят через шов, у каждого ключа есть
+демо-значение, поэтому без `bind()` образцы живые:
+
+```php
+\Calorimetr\KitData::bind('oauth.providers', fn (): array => \Welby\OAuth::enabledLogin());
+\Calorimetr\KitData::bind('products.photos', fn (array $p): array => \Welby\Repo\Products::photos($p));
+\Calorimetr\KitData::bind('products.photoUrl', fn (array $p, int $at): string => \Welby\Repo\Products::photoUrl($p, $at));
+\Calorimetr\KitData::bind('products.maxPhotos', fn (): int => \Welby\Repo\Products::MAX_PHOTOS);
+\Calorimetr\KitData::bind('days.filled', fn (string $m): array => \Welby\Repo\Days::datesBetween($m));
+\Calorimetr\KitData::bind('days.totals', fn (string $a, string $b): array => \Welby\Repo\Days::totalsBetween($a, $b));
+\Calorimetr\KitData::bind('measurements.entries', fn (int $n): array => \Welby\Repo\Measurements::entries($n));
+\Calorimetr\KitData::bind('day.url', fn (string $iso): string => welby_day_url($iso));
+```
+
+Неизвестный ключ — `RuntimeException('calorimetr-kit: неизвестные данные «…»')`.
+
+## Статика
+
+| файл | что |
+|---|---|
+| `static/kit.css` | собранный Tailwind v4 + forms + typography по классам бандла |
+| `static/kit.js` | демо-рантайм: `welbyEmptyProduct/Num/Preview/Suggest/Pick`, модели `mealForm`, `mealCard`, `productForm`, `storeMap`, `calendarKeys`, обработчики `[data-copy]`, `[data-password-toggle]`, `[data-decimal]` |
+| `static/vendor/alpine.min.js` | Alpine 3.17.5, MIT |
+| `static/kit.css.src` | исходник CSS для пересборки |
+
+`\Calorimetr\Kit::asset('kit.css')` → `/static/calorimetr-kit/kit.css`; префикс
+берётся из `static.route`, выключенный маршрут даёт пустую строку.
+
+Пересборка CSS (из каталога с `node_modules` — Tailwind v4 ищет `tailwindcss`
+относительно CSS-файла):
+
+```bash
+# из корня проекта (там node_modules); пути @source в исходнике — оттуда
+cp ../bundles/calorimetr-kit/static/kit.css.src kit-css.src
+bunx @tailwindcss/cli -i kit-css.src -o ../bundles/calorimetr-kit/static/kit.css --minify
+rm kit-css.src
+```
+
+Проект со своим макетом эти файлы не грузит: он добавляет бандл в `@source`
+своей сборки и приносит обработчики своим `app.js`.
+
+## Раскладка
+
+```
+bundle.php     маршруты и настройки
+src/           Kit, KitDate, KitMath, KitData
+support/       kit.php — хелперы шаблонов
+components/    37 демо-компонентов + kit/ (nav, specimen, tokens, elements)
+data/          ui-kit.php, tokens.php — демо по умолчанию
+layouts/       base.php — самостоятельный макет
+pages/kit/     index/page.php, show/page.php
+static/        kit.css, kit.js, vendor/alpine.min.js, kit.css.src
+tests/         StandaloneTest.php, standalone/ — проект без компонентов
+```
+
+## Проверка
+
+```bash
+cd ../bolt && ./vendor/bin/phpunit -c ../bundles/calorimetr-kit/phpunit.xml.dist
+```
+
+`tests/standalone` — проект, где объявлен только кит; тест требует, чтобы
+открылись индекс, токены и каждый компонент каталога, а макет принёс CSS, JS
+и Alpine.
+
+## Грабли
+
+- Два бандла с одним `pages/kit/index/page.php` — маршрут возьмёт первый
+  объявленный; при переносе кита старые файлы в проекте надо удалить.
+- `components::`-ссылки идут по порядку бандлов: проект может перекрыть
+  компонент кита своим файлом с тем же путём — так и задумано.
+- `Kit::layout()` возвращает строку: `$this->layout()` с `null` Plates
+  принимает как «без макета» и печатает голый фрагмент.
+- Копия компонентов — снимок: правка в проекте не доезжает до кита сама.
+- `crypto.randomUUID` есть только в защищённом контексте; в `kit.js` есть
+  запасной генератор id, иначе формы падали бы на http-стенде.
+- `welbyDecimal()` в `kit.js` нет: запятую нормализует слушатель `[data-decimal]`
+  в фазе перехвата.

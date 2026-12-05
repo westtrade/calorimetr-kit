@@ -1,0 +1,23 @@
+{
+    "name": "bsti/calorimetr-kit",
+    "description": "Самодостаточный бандл плейграунда UI для Bolt: движок кита, 37 компонентов, демо-каталог, токены и статика внутри.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Calorimetr\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "keywords": [
+        "bolt",
+        "bundle",
+        "ui-kit",
+        "playground"
+    ]
+}
