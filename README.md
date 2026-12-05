@@ -48,6 +48,18 @@ is_dir(dirname(__DIR__) . '/bundles/calorimetr-kit')
 Маршруты бандл добавляет сам в `boot()` — в `config.php` их писать не надо.
 `path` не должен совпадать с маршрутом проекта.
 
+Если бандла нет на диске, он приезжает composer-ом из репозитория и
+подключается как `'composer://bsti/calorimetr-kit'`:
+
+```json
+{
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/westtrade/calorimetr-kit" }
+    ],
+    "require": { "bsti/calorimetr-kit": "^1.0" }
+}
+```
+
 ## Настройки
 
 | ключ | по умолчанию | смысл |
